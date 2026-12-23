@@ -38,8 +38,8 @@ static void variance_rvv_core(const uint8_t *a, int a_stride,
       const vint16m2_t d = __riscv_vreinterpret_v_u16m2_i16m2(
           __riscv_vsub_vv_u16m2(__riscv_vzext_vf2_u16m2(vb, vl),
                                 __riscv_vzext_vf2_u16m2(va, vl), vl));
-      acc_s = __riscv_vwadd_wv_i32m4(acc_s, d, vl);
-      acc_ss = __riscv_vwmacc_vv_i32m4(acc_ss, d, d, vl);
+      acc_s = __riscv_vwadd_wv_i32m4_tu(acc_s, acc_s, d, vl);
+      acc_ss = __riscv_vwmacc_vv_i32m4_tu(acc_ss, d, d, vl);
     }
     a += a_stride;
     b += b_stride;
@@ -234,7 +234,7 @@ uint64_t aom_sum_sse_2d_i16_rvv(const int16_t *src, int src_stride, int width,
   int32_t tsum = 0;
   int r, x;
   for (r = 0; r < height; ++r) {
-    for (x = 0; x < width; x += 32) {
+    for (x = 0; x < width;) {
       const size_t vl = __riscv_vsetvl_e16m2((size_t)(width - x));
       const vint16m2_t v = __riscv_vle16_v_i16m2(src + x, vl);
       const vint64m8_t sq = __riscv_vsext_vf2_i64m8(
@@ -245,6 +245,7 @@ uint64_t aom_sum_sse_2d_i16_rvv(const int16_t *src, int src_stride, int width,
           v, __riscv_vmv_v_x_i32m1(0, vl), vl);
       tss += (uint64_t)__riscv_vmv_x_s_i64m1_i64(ss);
       tsum += __riscv_vmv_x_s_i32m1_i32(s);
+      x += (int)vl;
     }
     src += src_stride;
   }
