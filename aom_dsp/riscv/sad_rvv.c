@@ -24,7 +24,7 @@
 static inline unsigned sad_rvv_big(const uint8_t *src, int src_stride,
                                    const uint8_t *ref, int ref_stride, int w,
                                    int h) {
-  const size_t vlmax = __riscv_vsetvlmax_e16m2();
+  const size_t vlmax = __riscv_vsetvl_e16m2((size_t)w);
   vuint16m2_t acc = __riscv_vmv_v_x_u16m2(0, vlmax);
   int y;
   for (y = 0; y < h; y++) {
@@ -35,8 +35,8 @@ static inline unsigned sad_rvv_big(const uint8_t *src, int src_stride,
       const vuint8m1_t b = __riscv_vle8_v_u8m1(ref + x, vl);
       const vuint8m1_t hi = __riscv_vmaxu_vv_u8m1(a, b, vl);
       const vuint8m1_t lo = __riscv_vminu_vv_u8m1(a, b, vl);
-      acc = __riscv_vwaddu_wv_u16m2(acc, __riscv_vsub_vv_u8m1(hi, lo, vl),
-                                    vl);
+      acc = __riscv_vwaddu_wv_u16m2_tu(acc, acc,
+                                       __riscv_vsub_vv_u8m1(hi, lo, vl), vl);
       x += (int)vl;
     }
     src += src_stride;
@@ -50,7 +50,7 @@ static inline unsigned sad_rvv_big(const uint8_t *src, int src_stride,
 static inline unsigned sad_rvv_small(const uint8_t *src, int src_stride,
                                      const uint8_t *ref, int ref_stride, int w,
                                      int h) {
-  const size_t vlmax = __riscv_vsetvlmax_e16m1();
+  const size_t vlmax = __riscv_vsetvl_e16m1((size_t)w);
   vuint16m1_t acc = __riscv_vmv_v_x_u16m1(0, vlmax);
   int y;
   for (y = 0; y < h; y++) {
@@ -61,8 +61,8 @@ static inline unsigned sad_rvv_small(const uint8_t *src, int src_stride,
       const vuint8mf2_t b = __riscv_vle8_v_u8mf2(ref + x, vl);
       const vuint8mf2_t hi = __riscv_vmaxu_vv_u8mf2(a, b, vl);
       const vuint8mf2_t lo = __riscv_vminu_vv_u8mf2(a, b, vl);
-      acc = __riscv_vwaddu_wv_u16m1(acc, __riscv_vsub_vv_u8mf2(hi, lo, vl),
-                                    vl);
+      acc = __riscv_vwaddu_wv_u16m1_tu(acc, acc,
+                                       __riscv_vsub_vv_u8mf2(hi, lo, vl), vl);
       x += (int)vl;
     }
     src += src_stride;
